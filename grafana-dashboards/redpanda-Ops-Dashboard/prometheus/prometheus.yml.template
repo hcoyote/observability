@@ -1,0 +1,34 @@
+global:
+  scrape_interval: 15s
+  scrape_timeout: 10s
+  evaluation_interval: 15s
+
+# Alertmanager configuration (optional)
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []
+
+# Load rules once and periodically evaluate them
+rule_files:
+  # - "alerts.yml"
+
+# Scrape configurations
+scrape_configs:
+  # Prometheus self-monitoring
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Redpanda Cloud metrics endpoint
+  - job_name: 'redpanda-cloud'
+    metrics_path: '/public_metrics'
+    scheme: https
+    basic_auth:
+      username: ${REDPANDA_CLOUD_PROM_USER}
+      password: ${REDPANDA_CLOUD_PROM_PASS}
+    static_configs:
+      - targets:
+          - '${REDPANDA_HOST}'
+    scrape_interval: 30s
+    scrape_timeout: 10s

@@ -1,0 +1,141 @@
+version: '3.9'
+
+services:
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    container_name: redpanda-prometheus
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - |
+        # Install envsubst if not available
+        if ! command -v envsubst >/dev/null 2>&1; then
+          echo "Installing gettext for envsubst..."
+          apk add --no-cache gettext
+        fi
+
+        # Parse URL to extract host
+        REDPANDA_HOST=$$(echo "$${REDPANDA_CLOUD_PROM_URL}" | sed -E 's|^https?://([^/]+).*|\1|')
+        export REDPANDA_HOST
+
+        # Substitute environment variables
+        envsubst < /etc/prometheus/prometheus.yml.template > /etc/prometheus/prometheus.yml
+
+        echo "Prometheus configuration generated:"
+        echo "  Target: $${REDPANDA_HOST}"
+        echo "  Username: $${REDPANDA_CLOUD_PROM_USER}"
+        echo ""
+
+        # Start Prometheus
+        exec /bin/prometheus \
+          --config.file=/etc/prometheus/prometheus.yml \
+          --storage.tsdb.path=/prometheus \
+          --web.console.libraries=/usr/share/prometheus/console_libraries \
+          --web.console.templates=/usr/share/prometheus/consoles \
+          --web.enable-lifecycle
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml.template:/etc/prometheus/prometheus.yml.template:ro
+      - prometheus_data:/prometheus
+    restart: unless-stopped
+    environment:
+      - REDPANDA_CLOUD_PROM_URL=${REDPANDA_CLOUD_PROM_URL}
+      - REDPANDA_CLOUD_PROM_USER=${REDPANDA_CLOUD_PROM_USER}
+      - REDPANDA_CLOUD_PROM_PASS=${REDPANDA_CLOUD_PROM_PASS}
+    networks:
+      - redpanda-monitoring
+    depends_on:
+      config-validator:
+        condition: service_completed_successfully
+
+  grafana:
+    image: grafana/grafana:10.2.3
+    container_name: redpanda-grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_INSTALL_PLUGINS=
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    networks:
+      - redpanda-monitoring
+
+  # Helper service to validate environment variables before starting
+  config-validator:
+    image: alpine:3.19
+    container_name: redpanda-config-validator
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - |
+        echo "==================================="
+        echo "Redpanda Cloud Monitoring Setup"
+        echo "==================================="
+        echo ""
+
+        # Check required environment variables
+        missing_vars=""
+
+        if [ -z "$${REDPANDA_CLOUD_PROM_URL}" ]; then
+          missing_vars="$${missing_vars} REDPANDA_CLOUD_PROM_URL"
+        fi
+
+        if [ -z "$${REDPANDA_CLOUD_PROM_USER}" ]; then
+          missing_vars="$${missing_vars} REDPANDA_CLOUD_PROM_USER"
+        fi
+
+        if [ -z "$${REDPANDA_CLOUD_PROM_PASS}" ]; then
+          missing_vars="$${missing_vars} REDPANDA_CLOUD_PROM_PASS"
+        fi
+
+        if [ -n "$${missing_vars}" ]; then
+          echo "❌ ERROR: Missing required environment variables:$${missing_vars}"
+          echo ""
+          echo "Please set the following environment variables:"
+          echo "  export REDPANDA_CLOUD_PROM_URL='https://your-cluster.example.com/public_metrics'"
+          echo "  export REDPANDA_CLOUD_PROM_USER='your-username'"
+          echo "  export REDPANDA_CLOUD_PROM_PASS='your-password'"
+          echo ""
+          echo "Or create a .env file with these values."
+          echo ""
+          exit 1
+        fi
+
+        echo "✓ Environment variables validated"
+        echo ""
+        echo "Configuration:"
+        echo "  Prometheus URL: $${REDPANDA_CLOUD_PROM_URL}"
+        echo "  Username: $${REDPANDA_CLOUD_PROM_USER}"
+        echo "  Password: ********"
+        echo ""
+        echo "Services will start shortly..."
+        echo "  - Prometheus: http://localhost:9090"
+        echo "  - Grafana: http://localhost:3000 (admin/admin)"
+        echo ""
+    environment:
+      - REDPANDA_CLOUD_PROM_URL=${REDPANDA_CLOUD_PROM_URL}
+      - REDPANDA_CLOUD_PROM_USER=${REDPANDA_CLOUD_PROM_USER}
+      - REDPANDA_CLOUD_PROM_PASS=${REDPANDA_CLOUD_PROM_PASS}
+    networks:
+      - redpanda-monitoring
+
+volumes:
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
+
+networks:
+  redpanda-monitoring:
+    driver: bridge

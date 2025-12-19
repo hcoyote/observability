@@ -1,0 +1,22 @@
+# Grizzly configuration file
+# Configure your Grafana connection here
+
+targets:
+  default:
+    grafana:
+      # Set via environment variables:
+      # GRAFANA_URL - URL to your Grafana instance
+      # GRAFANA_TOKEN - API token for authentication
+      url: ${GRAFANA_URL}
+      token: ${GRAFANA_TOKEN}
+
+# Optional: Configure folders
+folders:
+  - name: Redpanda
+    uid: redpanda
+
+# Optional: Configure data sources (if not using template variables)
+# datasources:
+#   - name: Prometheus
+#     type: prometheus
+#     url: http://prometheus:9090

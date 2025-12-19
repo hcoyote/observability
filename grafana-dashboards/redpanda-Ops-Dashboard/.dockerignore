@@ -1,0 +1,28 @@
+# Ignore vendor dependencies (will be installed in container)
+vendor/
+jsonnetfile.lock.json
+
+# Ignore output files
+output/
+*.json
+!jsonnetfile.json
+!grr.jsonnet
+
+# Ignore git
+.git/
+.gitignore
+
+# Ignore documentation
+README.md
+
+# Ignore temporary files
+*.tmp
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Ignore IDE files
+.vscode/
+.idea/
+*.iml

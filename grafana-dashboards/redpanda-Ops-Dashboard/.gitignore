@@ -1,0 +1,29 @@
+# Jsonnet vendor dependencies
+vendor/
+jsonnetfile.lock.json
+
+# Output files
+output/
+*.json
+!jsonnetfile.json
+!grr.jsonnet
+
+# IDE files
+.vscode/
+.idea/
+*.iml
+.DS_Store
+
+# Temporary files
+*.tmp
+*.swp
+*.swo
+*~
+
+# Environment files (if storing credentials locally - not recommended)
+.env
+.env.local
+
+# Docker volumes
+prometheus_data/
+grafana_data/
