@@ -462,14 +462,14 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum by([[aggr_criteria]])(rate(redpanda_kafka_request_bytes_total[1m]))",
+          "expr": "sum by([[aggr_criteria]])(rate(redpanda_rpc_sent_bytes[1m])+rate(redpanda_rpc_received_bytes[1m]))",
           "interval": "",
           "legendFormat": "Partition count",
           "range": true,
           "refId": "A"
         }
       ],
-      "title": "Throughput",
+      "title": "Throughput (Sum ingress+egress)",
       "transparent": true,
       "type": "stat"
     },
@@ -1981,7 +1981,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "exemplar": true,
-          "expr": "sum(rate(redpanda_kafka_request_bytes_total{instance=~\"[[node]]\",exported_instance=~\"[[exported_node]]\",shard=~\"[[node_shard]]\",redpanda_request=\"produce\",redpanda_cloud_data_cluster_name=~\"[[data_cluster]]\"}[5m])) by ([[aggr_criteria]])",
+          "expr": "sum(rate(redpanda_rpc_received_bytes{instance=~\"[[node]]\",exported_instance=~\"[[exported_node]]\",shard=~\"[[node_shard]]\",redpanda_server=\"kafka\",redpanda_cloud_data_cluster_name=~\"[[data_cluster]]\"}[5m])) by ([[aggr_criteria]])",
           "format": "time_series",
           "interval": "",
           "intervalFactor": 2,
@@ -2441,7 +2441,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "exemplar": true,
-          "expr": "sum(rate(redpanda_kafka_request_bytes_total{instance=~\"[[node]]\",exported_instance=~\"[[exported_node]]\",shard=~\"[[node_shard]]\",redpanda_request=\"consume\",redpanda_cloud_data_cluster_name=~\"[[data_cluster]]\"}[30s])) by ([[aggr_criteria]])",
+          "expr": "sum(rate(redpanda_rpc_sent_bytes{instance=~\"[[node]]\",exported_instance=~\"[[exported_node]]\",shard=~\"[[node_shard]]\",redpanda_server=\"kafka\", redpanda_cloud_data_cluster_name=~\"[[data_cluster]]\"}[5m])) by ([[aggr_criteria]])",
           "format": "time_series",
           "interval": "",
           "intervalFactor": 2,
